@@ -47,6 +47,7 @@ def residual_block(x, filters, l2_reg):
     return x
 
 
+@tf.keras.saving.register_keras_serializable()
 class Sampling(tf.keras.layers.Layer):
     def call(self, inputs):
         z_mean, z_log_var = inputs
@@ -123,6 +124,7 @@ def decoder_VAE(latent_dim=LATENT_DIM, l2_reg=1e-3):
     return tf.keras.Model(latent_inputs, outputs, name="decoder")
 
 
+@tf.keras.saving.register_keras_serializable()
 class VAE(tf.keras.Model):
     def __init__(self, encoder, decoder, **kwargs):
         super().__init__(**kwargs)
@@ -188,3 +190,18 @@ def build_vae():
     vae = VAE(encoder, decoder)
     vae.build(input_shape=(None, IMG_SIZE, IMG_SIZE, 3))
     return vae, encoder, decoder
+
+
+def load_vae_from_file(filepath):
+    """
+    Load a VAE saved as a FULL model (architecture + weights + optimizer state),
+    which is what this project's ModelCheckpoint actually produces (it was created
+    without save_weights_only=True, so the file is a full model despite its
+    '.weights.h5' name). custom_objects lets Keras reconstruct our custom classes.
+    """
+    vae = tf.keras.models.load_model(
+        filepath,
+        custom_objects={"VAE": VAE, "Sampling": Sampling},
+        compile=False,
+    )
+    return vae, vae.encoder, vae.decoder

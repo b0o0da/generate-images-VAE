@@ -4,7 +4,7 @@ from PIL import Image
 import tensorflow as tf
 from huggingface_hub import hf_hub_download
 
-from vae_model import build_vae, IMG_SIZE, LATENT_DIM
+from vae_model import load_vae_from_file, IMG_SIZE, LATENT_DIM
 
 st.set_page_config(page_title="VAE Anime Face Generator", layout="wide")
 
@@ -16,8 +16,9 @@ HF_WEIGHTS_FILENAME = "best_VAE.weights.h5"  # update this if your uploaded file
 @st.cache_resource(show_spinner="Downloading model weights from Hugging Face...")
 def load_vae():
     weights_path = hf_hub_download(repo_id=HF_REPO_ID, filename=HF_WEIGHTS_FILENAME)
-    vae, encoder, decoder = build_vae()
-    vae.load_weights(weights_path)
+    # This file is a FULL saved model (architecture + weights + optimizer state),
+    # not weights-only, so we use load_model rather than load_weights.
+    vae, encoder, decoder = load_vae_from_file(weights_path)
     return vae, encoder, decoder
 
 
