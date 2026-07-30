@@ -20,6 +20,14 @@ from tensorflow.keras.layers import (
 from tensorflow.keras.regularizers import l2
 from keras import ops
 
+try:
+    # Standalone Keras 3 (works whether tf.keras is Keras 2 or 3 under the hood)
+    import keras
+    register_keras_serializable = keras.saving.register_keras_serializable
+except (ImportError, AttributeError):
+    # Fallback for older environments where tf.keras.saving exists instead
+    register_keras_serializable = tf.keras.saving.register_keras_serializable
+
 IMG_SIZE = 256
 LATENT_DIM = 128
 
@@ -47,7 +55,7 @@ def residual_block(x, filters, l2_reg):
     return x
 
 
-@tf.keras.saving.register_keras_serializable()
+@register_keras_serializable()
 class Sampling(tf.keras.layers.Layer):
     def call(self, inputs):
         z_mean, z_log_var = inputs
@@ -124,7 +132,7 @@ def decoder_VAE(latent_dim=LATENT_DIM, l2_reg=1e-3):
     return tf.keras.Model(latent_inputs, outputs, name="decoder")
 
 
-@tf.keras.saving.register_keras_serializable()
+@register_keras_serializable()
 class VAE(tf.keras.Model):
     def __init__(self, encoder, decoder, **kwargs):
         super().__init__(**kwargs)
